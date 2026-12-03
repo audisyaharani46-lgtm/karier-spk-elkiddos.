@@ -27,60 +27,83 @@ class HasilController extends Controller
 
     private function hitungSAW()
     {
-        $kriterias = Kriteria::orderBy('kode_kriteria')->get();
+        $kriterias = Kriteria::orderBy('id')->get();
+
         $karyawans = Karyawan::with('penilaians')->get();
 
-        $nilaiMaksimal = [];
-        $nilaiMinimal = [];
+        $totalBobot = (float) $kriterias->sum('bobot');
 
-        foreach ($kriterias as $kriteria) {
-            $semuaNilai = $karyawans->map(function ($karyawan) use ($kriteria) {
-                return $karyawan->penilaians
-                    ->where('kriteria_id', $kriteria->id)
-                    ->first()?->nilai;
-            })->filter();
-
-            $nilaiMaksimal[$kriteria->id] = $semuaNilai->max() ?? 0;
-            $nilaiMinimal[$kriteria->id] = $semuaNilai->min() ?? 0;
-        }
+        $bobotValid = $kriterias->isNotEmpty()
+            && abs($totalBobot - 100) < 0.00001;
 
         $matriksNormalisasi = [];
         $hasil = [];
 
-        foreach ($karyawans as $karyawan) {
-            $barisNormalisasi = [];
-            $totalPreferensi = 0;
-            $lengkap = true;
+        if ($bobotValid) {
+
+            // Ambil hanya karyawan dengan penilaian lengkap
+            $karyawanLengkap = $karyawans->filter(function ($karyawan) use ($kriterias) {
+                foreach ($kriterias as $kriteria) {
+                    $penilaian = $karyawan->penilaians
+                        ->firstWhere('kriteria_id', $kriteria->id);
+
+                    if (!$penilaian) {
+                        return false;
+                    }
+                }
+
+                return true;
+            });
+
+            // Cari nilai maksimum dan minimum dari karyawan lengkap
+            $nilaiMaksimal = [];
+            $nilaiMinimal = [];
 
             foreach ($kriterias as $kriteria) {
-                $penilaian = $karyawan->penilaians
-                    ->where('kriteria_id', $kriteria->id)
-                    ->first();
 
-                if (!$penilaian) {
-                    $lengkap = false;
-                    break;
-                }
+                $semuaNilai = $karyawanLengkap->map(function ($karyawan) use ($kriteria) {
+                    return (float) $karyawan->penilaians
+                        ->firstWhere('kriteria_id', $kriteria->id)
+                        ->nilai;
+                });
 
-                $nilai = (float) $penilaian->nilai;
-
-                if ($kriteria->atribut === 'benefit') {
-                    $normalisasi = $nilaiMaksimal[$kriteria->id] > 0
-                        ? $nilai / $nilaiMaksimal[$kriteria->id]
-                        : 0;
-                } else {
-                    $normalisasi = $nilai > 0
-                        ? $nilaiMinimal[$kriteria->id] / $nilai
-                        : 0;
-                }
-
-                $bobot = (float) $kriteria->bobot / 100;
-
-                $barisNormalisasi[$kriteria->id] = $normalisasi;
-                $totalPreferensi += $normalisasi * $bobot;
+                $nilaiMaksimal[$kriteria->id] = $semuaNilai->max() ?? 0;
+                $nilaiMinimal[$kriteria->id] = $semuaNilai->min() ?? 0;
             }
 
-            if ($lengkap) {
+            // Proses normalisasi dan perhitungan preferensi
+            foreach ($karyawanLengkap as $karyawan) {
+
+                $barisNormalisasi = [];
+                $totalPreferensi = 0;
+
+                foreach ($kriterias as $kriteria) {
+
+                    $penilaian = $karyawan->penilaians
+                        ->firstWhere('kriteria_id', $kriteria->id);
+
+                    $nilai = (float) $penilaian->nilai;
+
+                    if ($kriteria->atribut === 'benefit') {
+
+                        $normalisasi = $nilaiMaksimal[$kriteria->id] > 0
+                            ? $nilai / $nilaiMaksimal[$kriteria->id]
+                            : 0;
+
+                    } else {
+
+                        $normalisasi = $nilai > 0
+                            ? $nilaiMinimal[$kriteria->id] / $nilai
+                            : 0;
+                    }
+
+                    $bobot = (float) $kriteria->bobot / 100;
+
+                    $barisNormalisasi[$kriteria->id] = $normalisasi;
+
+                    $totalPreferensi += $normalisasi * $bobot;
+                }
+
                 $matriksNormalisasi[] = [
                     'karyawan' => $karyawan,
                     'nilai' => $barisNormalisasi,
@@ -91,16 +114,19 @@ class HasilController extends Controller
                     'nilai' => $totalPreferensi,
                 ];
             }
-        }
 
-        usort($hasil, function ($a, $b) {
-            return $b['nilai'] <=> $a['nilai'];
-        });
+            // Urutkan ranking dari nilai tertinggi
+            usort($hasil, function ($a, $b) {
+                return $b['nilai'] <=> $a['nilai'];
+            });
+        }
 
         return compact(
             'kriterias',
             'matriksNormalisasi',
-            'hasil'
+            'hasil',
+            'totalBobot',
+            'bobotValid'
         );
     }
 }

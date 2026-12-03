@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -84,11 +83,33 @@
             font-size: 14px;
         }
 
+        /* Profil admin mengikuti komponen user-info di Dashboard */
         .admin {
-            background: white;
+            background: #fff;
             padding: 12px 18px;
             border-radius: 10px;
             font-size: 13px;
+            text-align: right;
+            box-shadow: 0 3px 15px rgba(0, 0, 0, .03);
+            color: #17243b;
+            white-space: normal;
+        }
+
+        .admin strong {
+            display: block;
+            color: #17243b;
+            margin-bottom: 4px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .admin span {
+            display: block;
+            color: #b58a35;
+            font-size: 11px;
+            text-transform: uppercase;
+            font-weight: bold;
+            margin-top: 0;
         }
 
         .content {
@@ -229,10 +250,6 @@
                 Perhitungan SAW
             </a>
 
-            <a href="{{ route('hasil.index') }}">
-                Hasil Ranking
-            </a>
-
         </div>
 
     </aside>
@@ -245,7 +262,10 @@
                 <p>Tambahkan informasi karyawan Parfume Elkiddos</p>
             </div>
 
-            <div class="admin">Administrator</div>
+            <div class="admin">
+                <strong>{{ auth()->user()->name }}</strong>
+                <span>{{ ucfirst(auth()->user()->role) }}</span>
+            </div>
         </div>
 
         <section class="content">

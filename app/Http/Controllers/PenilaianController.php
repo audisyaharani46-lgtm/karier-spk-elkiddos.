@@ -7,20 +7,32 @@ use App\Models\Karyawan;
 use App\Models\Kriteria;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PenilaianController extends Controller
 {
     public function index()
     {
         $karyawans = Karyawan::with('penilaians.kriteria')->get();
+        $kriterias = Kriteria::orderBy('id')->get();
 
-        return view('penilaian.index', compact('karyawans'));
+        $totalBobot = (float) $kriterias->sum('bobot');
+
+        $bobotValid = $kriterias->isNotEmpty()
+            && abs($totalBobot - 100) < 0.00001;
+
+        return view('penilaian.index', compact(
+            'karyawans',
+            'kriterias',
+            'totalBobot',
+            'bobotValid'
+        ));
     }
 
     public function create()
     {
-        $karyawans = Karyawan::all();
-        $kriterias = Kriteria::all();
+        $karyawans = Karyawan::orderBy('nama_karyawan')->get();
+        $kriterias = Kriteria::orderBy('id')->get();
 
         return view('penilaian.create', compact(
             'karyawans',
@@ -30,17 +42,19 @@ class PenilaianController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'karyawan_id' => 'required|exists:karyawans,id',
-            'nilai' => 'required|array',
-            'nilai.*' => 'required|numeric|min:1|max:5',
+        $validated = $request->validate([
+            'karyawan_id' => ['required', 'exists:karyawans,id'],
+            'nilai' => ['required', 'array', 'min:1'],
+            'nilai.*' => ['required', 'numeric', 'min:1', 'max:5'],
         ]);
 
-        DB::transaction(function () use ($request) {
-            foreach ($request->nilai as $kriteriaId => $nilai) {
+        $this->validasiKriteria($validated['nilai']);
+
+        DB::transaction(function () use ($validated) {
+            foreach ($validated['nilai'] as $kriteriaId => $nilai) {
                 Penilaian::updateOrCreate(
                     [
-                        'karyawan_id' => $request->karyawan_id,
+                        'karyawan_id' => $validated['karyawan_id'],
                         'kriteria_id' => $kriteriaId,
                     ],
                     [
@@ -57,8 +71,10 @@ class PenilaianController extends Controller
 
     public function edit($id)
     {
-        $karyawan = Karyawan::with('penilaians')->findOrFail($id);
-        $kriterias = Kriteria::all();
+        $karyawan = Karyawan::with('penilaians.kriteria')
+            ->findOrFail($id);
+
+        $kriterias = Kriteria::orderBy('id')->get();
 
         return view('penilaian.edit', compact(
             'karyawan',
@@ -68,15 +84,17 @@ class PenilaianController extends Controller
 
     public function update(Request $request, $id)
     {
-        $request->validate([
-            'nilai' => 'required|array',
-            'nilai.*' => 'required|numeric|min:1|max:5',
+        $validated = $request->validate([
+            'nilai' => ['required', 'array', 'min:1'],
+            'nilai.*' => ['required', 'numeric', 'min:1', 'max:5'],
         ]);
 
         $karyawan = Karyawan::findOrFail($id);
 
-        DB::transaction(function () use ($request, $karyawan) {
-            foreach ($request->nilai as $kriteriaId => $nilai) {
+        $this->validasiKriteria($validated['nilai']);
+
+        DB::transaction(function () use ($validated, $karyawan) {
+            foreach ($validated['nilai'] as $kriteriaId => $nilai) {
                 Penilaian::updateOrCreate(
                     [
                         'karyawan_id' => $karyawan->id,
@@ -98,10 +116,36 @@ class PenilaianController extends Controller
     {
         $karyawan = Karyawan::findOrFail($id);
 
-        Penilaian::where('karyawan_id', $karyawan->id)->delete();
+        DB::transaction(function () use ($karyawan) {
+            Penilaian::where('karyawan_id', $karyawan->id)->delete();
+        });
 
         return redirect()
             ->route('penilaian.index')
             ->with('success', 'Data penilaian berhasil dihapus!');
+    }
+
+    private function validasiKriteria(array $nilai): void
+    {
+        $kriteriaIds = Kriteria::pluck('id')
+            ->map(fn ($id) => (string) $id)
+            ->sort()
+            ->values()
+            ->all();
+
+        $nilaiIds = array_map('strval', array_keys($nilai));
+        sort($nilaiIds);
+
+        if (empty($kriteriaIds)) {
+            throw ValidationException::withMessages([
+                'nilai' => 'Belum ada kriteria penilaian. Tambahkan kriteria terlebih dahulu.',
+            ]);
+        }
+
+        if ($kriteriaIds !== $nilaiIds) {
+            throw ValidationException::withMessages([
+                'nilai' => 'Penilaian harus mencakup seluruh kriteria yang tersedia.',
+            ]);
+        }
     }
 }

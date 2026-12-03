@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Input Penilaian | KARIER</title>
+    <title>Tambah Penilaian | KARIER</title>
 
     <style>
         * {
@@ -15,11 +15,10 @@
         }
 
         body {
-            background: #f4f6fa;
-            color: #263247;
+            background: #f4f5f8;
+            color: #17243b;
         }
 
-        /* SIDEBAR */
         .sidebar {
             position: fixed;
             top: 0;
@@ -63,7 +62,6 @@
             border-radius: 8px;
             margin-bottom: 7px;
             font-size: 14px;
-            cursor: pointer;
             transition: .2s;
         }
 
@@ -73,7 +71,6 @@
             color: #e4c47e;
         }
 
-        /* MAIN CONTENT */
         .main {
             margin-left: 250px;
             padding: 35px;
@@ -84,6 +81,7 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 30px;
+            gap: 15px;
         }
 
         .topbar h1 {
@@ -102,20 +100,37 @@
             padding: 12px 18px;
             border-radius: 10px;
             font-size: 13px;
+            text-align: center;
+            box-shadow: 0 3px 12px rgba(0,0,0,.04);
         }
 
-        /* FORM CARD */
+        .admin span {
+            display: block;
+            margin-top: 5px;
+            color: #c2933d;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
         .card {
             background: white;
             padding: 30px;
             border-radius: 14px;
-            box-shadow: 0 3px 15px rgba(0,0,0,0.03);
+            box-shadow: 0 3px 15px rgba(0,0,0,.03);
+            max-width: 1100px;
         }
 
         .card h2 {
             color: #17243b;
-            margin-bottom: 25px;
+            margin-bottom: 10px;
             font-size: 21px;
+        }
+
+        .description {
+            color: #8993a4;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 25px;
         }
 
         .card h3 {
@@ -176,7 +191,6 @@
             margin-bottom: 0;
         }
 
-        /* BUTTONS */
         .actions {
             display: flex;
             gap: 12px;
@@ -214,7 +228,6 @@
             background: #dce3ec;
         }
 
-        /* ERROR */
         .error {
             background: #fdeaea;
             color: #c0392b;
@@ -226,6 +239,16 @@
 
         .error p {
             margin-bottom: 5px;
+        }
+
+        .notice {
+            background: #fff2df;
+            color: #95621f;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            line-height: 1.6;
         }
 
         @media (max-width: 850px) {
@@ -250,6 +273,7 @@
 
             .topbar {
                 align-items: flex-start;
+                flex-direction: column;
                 gap: 15px;
             }
 
@@ -262,79 +286,102 @@
 
 <body>
 
-    <!-- SIDEBAR -->
-    <aside class="sidebar">
+<aside class="sidebar">
 
-        <div class="brand">KARIER</div>
+    <div class="brand">KARIER</div>
 
-        <div class="brand-desc">
-            Kelola Analisis Ranking dan<br>
-            Indikator Evaluasi Karyawan
+    <div class="brand-desc">
+        Kelola Analisis Ranking dan<br>
+        Indikator Evaluasi Karyawan
+    </div>
+
+    <div class="menu">
+
+        <div class="menu-title">MENU UTAMA</div>
+
+        <a href="{{ route('dashboard') }}">
+            Dashboard
+        </a>
+
+        <a href="{{ route('karyawan.index') }}">
+            Data Karyawan
+        </a>
+
+        <a href="{{ route('kriteria.index') }}">
+            Data Kriteria
+        </a>
+
+        <a href="{{ route('penilaian.index') }}" class="active">
+            Data Penilaian
+        </a>
+
+        <div class="menu-title">PENGOLAHAN DATA</div>
+
+        <a href="{{ route('hasil.index') }}">
+            Perhitungan SAW
+        </a>
+
+        @if(auth()->user()->isAdmin())
+            <div class="menu-title">ADMINISTRASI</div>
+
+            <a href="{{ route('users.index') }}">
+                Manajemen Akun
+            </a>
+        @endif
+
+    </div>
+
+</aside>
+
+<main class="main">
+
+    <div class="topbar">
+
+        <div>
+            <h1>Tambah Penilaian</h1>
+            <p>Input penilaian kinerja karyawan Parfume Elkiddos</p>
         </div>
 
-        <div class="menu">
-
-            <div class="menu-title">MENU UTAMA</div>
-
-            <a href="{{ route('dashboard') }}">
-                Dashboard
-            </a>
-
-            <a href="{{ route('karyawan.index') }}">
-                Data Karyawan
-            </a>
-
-            <a href="{{ route('kriteria.index') }}">
-                Data Kriteria
-            </a>
-
-            <a href="{{ route('penilaian.index') }}" class="active">
-                Data Penilaian
-            </a>
-
-            <div class="menu-title">PENGOLAHAN DATA</div>
-
-            <a href="{{ route('hasil.index') }}">
-                Perhitungan SAW
-            </a>
-
-            <a href="{{ route('hasil.index') }}">
-                Hasil Ranking
-            </a>
-
+        <div class="admin">
+            <strong>{{ auth()->user()->name }}</strong>
+            <span>{{ ucfirst(auth()->user()->role) }}</span>
         </div>
 
-    </aside>
+    </div>
 
-    <!-- MAIN CONTENT -->
-    <main class="main">
+    <section class="card">
 
-        <div class="topbar">
+        <h2>Form Penilaian</h2>
 
-            <div>
-                <h1>Data Penilaian</h1>
-                <p>Input penilaian kinerja karyawan Parfume Elkiddos</p>
+        <p class="description">
+            Masukkan nilai kinerja karyawan berdasarkan seluruh kriteria
+            yang telah ditentukan menggunakan skala penilaian 1 sampai 5.
+        </p>
+
+        @if($errors->any())
+            <div class="error">
+                <strong>Penilaian belum berhasil disimpan.</strong>
+
+                @foreach($errors->all() as $error)
+                    <p>{{ $error }}</p>
+                @endforeach
             </div>
+        @endif
 
-            <div class="admin">
-                Administrator
+        @if($karyawans->isEmpty())
+            <div class="notice">
+                Belum ada data karyawan. Silakan tambahkan data karyawan
+                terlebih dahulu sebelum melakukan penilaian.
             </div>
-
-        </div>
-
-        <section class="card">
-
-            <h2>Form Penilaian</h2>
-
-            @if ($errors->any())
-                <div class="error">
-                    @foreach ($errors->all() as $error)
-                        <p>{{ $error }}</p>
-                    @endforeach
-                </div>
-            @endif
+        @elseif($kriterias->isEmpty())
+            <div class="notice">
+                Belum ada kriteria penilaian. Silakan tambahkan kriteria
+                terlebih dahulu sebelum melakukan penilaian.
+            </div>
+        @else
 
             <form action="{{ route('penilaian.store') }}" method="POST">
+
                 @csrf
 
                 <label for="karyawan_id">
@@ -347,7 +394,7 @@
                         -- Pilih Karyawan --
                     </option>
 
-                    @foreach ($karyawans as $karyawan)
+                    @foreach($karyawans as $karyawan)
 
                         <option
                             value="{{ $karyawan->id }}"
@@ -365,21 +412,23 @@
 
                 <div class="criteria">
 
-                    @foreach ($kriterias as $kriteria)
+                    @foreach($kriterias as $kriteria)
 
                         <div class="field">
 
-                            <label>
+                            <label for="nilai_{{ $kriteria->id }}">
                                 {{ $kriteria->kode_kriteria }} -
                                 {{ $kriteria->nama_kriteria }}
                             </label>
 
                             <small>
-                                Bobot: {{ number_format($kriteria->bobot, 0) }}%
+                                Bobot:
+                                {{ number_format((float) $kriteria->bobot, 2, ',', '.') }}%
                             </small>
 
                             <select
                                 name="nilai[{{ $kriteria->id }}]"
+                                id="nilai_{{ $kriteria->id }}"
                                 required
                             >
 
@@ -434,9 +483,11 @@
 
             </form>
 
-        </section>
+        @endif
 
-    </main>
+    </section>
+
+</main>
 
 </body>
 </html>

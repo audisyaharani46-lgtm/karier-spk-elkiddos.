@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Kriteria;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class KriteriaController extends Controller
 {
     public function index()
     {
-        $kriterias = Kriteria::all();
+        $kriterias = Kriteria::orderBy('kode_kriteria')->get();
 
         return view('kriteria.index', compact('kriterias'));
     }
@@ -21,14 +23,27 @@ class KriteriaController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'kode_kriteria' => 'required|unique:kriterias,kode_kriteria',
-            'nama_kriteria' => 'required',
-            'bobot' => 'required|numeric|min:0|max:100',
-            'atribut' => 'required|in:benefit,cost',
+        $validated = $request->validate([
+            'nama_kriteria' => ['required', 'string', 'max:255'],
+            'bobot' => ['required', 'numeric', 'min:0', 'max:100'],
+            'atribut' => ['required', Rule::in(['benefit', 'cost'])],
         ]);
 
-        Kriteria::create($request->all());
+        DB::transaction(function () use ($validated) {
+            $kriterias = Kriteria::lockForUpdate()->get();
+
+            $nomorTerbesar = 0;
+
+            foreach ($kriterias as $item) {
+                if (preg_match('/^C(\d+)$/i', $item->kode_kriteria, $matches)) {
+                    $nomorTerbesar = max($nomorTerbesar, (int) $matches[1]);
+                }
+            }
+
+            $validated['kode_kriteria'] = 'C' . ($nomorTerbesar + 1);
+
+            Kriteria::create($validated);
+        });
 
         return redirect()->route('kriteria.index')
             ->with('success', 'Kriteria berhasil ditambahkan!');
@@ -41,14 +56,13 @@ class KriteriaController extends Controller
 
     public function update(Request $request, Kriteria $kriteria)
     {
-        $request->validate([
-            'kode_kriteria' => 'required|unique:kriterias,kode_kriteria,' . $kriteria->id,
-            'nama_kriteria' => 'required',
-            'bobot' => 'required|numeric|min:0|max:100',
-            'atribut' => 'required|in:benefit,cost',
+        $validated = $request->validate([
+            'nama_kriteria' => ['required', 'string', 'max:255'],
+            'bobot' => ['required', 'numeric', 'min:0', 'max:100'],
+            'atribut' => ['required', Rule::in(['benefit', 'cost'])],
         ]);
 
-        $kriteria->update($request->all());
+        $kriteria->update($validated);
 
         return redirect()->route('kriteria.index')
             ->with('success', 'Kriteria berhasil diperbarui!');
@@ -56,9 +70,13 @@ class KriteriaController extends Controller
 
     public function destroy(Kriteria $kriteria)
     {
-        $kriteria->delete();
+        DB::transaction(function () use ($kriteria) {
+            $kriteria->penilaians()->delete();
+
+            $kriteria->delete();
+        });
 
         return redirect()->route('kriteria.index')
-            ->with('success', 'Kriteria berhasil dihapus!');
+            ->with('success', 'Kriteria dan penilaian terkait berhasil dihapus!');
     }
 }

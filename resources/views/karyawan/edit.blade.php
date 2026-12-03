@@ -283,10 +283,6 @@
                 Perhitungan SAW
             </a>
 
-            <a href="{{ route('hasil.index') }}">
-                Hasil Ranking
-            </a>
-
         </div>
 
     </aside>
@@ -302,7 +298,7 @@
             </div>
 
             <div class="admin">
-                Administrator
+                {{ auth()->user()->name }} | {{ ucfirst(auth()->user()->role) }}
             </div>
 
         </div>

@@ -81,6 +81,7 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 30px;
+            gap: 15px;
         }
 
         .topbar h1 {
@@ -98,6 +99,16 @@
             padding: 12px 18px;
             border-radius: 10px;
             font-size: 13px;
+            text-align: center;
+            box-shadow: 0 3px 12px rgba(0,0,0,.04);
+        }
+
+        .admin span {
+            display: block;
+            margin-top: 5px;
+            color: #c2933d;
+            font-size: 11px;
+            text-transform: uppercase;
         }
 
         .content {
@@ -105,6 +116,7 @@
             padding: 30px;
             border-radius: 14px;
             box-shadow: 0 3px 15px rgba(0,0,0,.03);
+            max-width: 1100px;
         }
 
         .content h2 {
@@ -112,9 +124,10 @@
             margin-bottom: 10px;
         }
 
-        .content p {
+        .description {
             color: #8993a4;
             font-size: 13px;
+            line-height: 1.6;
             margin-bottom: 25px;
         }
 
@@ -174,10 +187,30 @@
             margin-top: 6px;
         }
 
+        .error-box {
+            background: #fdeaea;
+            color: #c0392b;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
+
+        .notice {
+            background: #fff2df;
+            color: #95621f;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
         .buttons {
             display: flex;
             gap: 12px;
             margin-top: 28px;
+            flex-wrap: wrap;
         }
 
         .btn-save,
@@ -190,6 +223,7 @@
             font-size: 13px;
             font-weight: bold;
             cursor: pointer;
+            transition: .2s;
         }
 
         .btn-save {
@@ -206,6 +240,10 @@
             color: #17243b;
         }
 
+        .btn-back:hover {
+            background: #dce3ec;
+        }
+
         @media(max-width: 850px) {
             .sidebar {
                 width: 190px;
@@ -218,6 +256,21 @@
 
             .criteria-grid {
                 grid-template-columns: 1fr;
+            }
+        }
+
+        @media(max-width: 600px) {
+            .main {
+                padding: 15px;
+            }
+
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .content {
+                padding: 20px;
             }
         }
     </style>
@@ -252,7 +305,11 @@
 
         <a href="{{ route('hasil.index') }}">Perhitungan SAW</a>
 
-        <a href="{{ route('hasil.index') }}">Hasil Ranking</a>
+        @if(auth()->user()->isAdmin())
+            <div class="menu-title">ADMINISTRASI</div>
+
+            <a href="{{ route('users.index') }}">Manajemen Akun</a>
+        @endif
 
     </div>
 
@@ -261,23 +318,32 @@
 <main class="main">
 
     <div class="topbar">
+
         <div>
             <h1>Edit Penilaian</h1>
             <p>Perbarui penilaian kinerja karyawan Parfume Elkiddos</p>
         </div>
 
-        <div class="admin">Administrator</div>
+        <div class="admin">
+            <strong>{{ auth()->user()->name }}</strong>
+            <span>{{ ucfirst(auth()->user()->role) }}</span>
+        </div>
+
     </div>
 
     <section class="content">
 
         <h2>Form Edit Penilaian</h2>
 
-        <p>Silakan perbarui nilai kriteria karyawan berikut.</p>
+        <p class="description">
+            Silakan perbarui nilai kriteria karyawan berikut
+            berdasarkan skala penilaian 1 sampai 5.
+        </p>
 
         <div class="employee-info">
             <strong>Kode Karyawan:</strong>
             {{ $karyawan->kode_karyawan }}
+
             <br>
 
             <strong>Nama Karyawan:</strong>
@@ -285,82 +351,120 @@
         </div>
 
         @if($errors->any())
-            <div class="error" style="margin-bottom: 20px;">
-                @foreach($errors->all() as $error)
-                    <div>{{ $error }}</div>
-                @endforeach
+            <div class="error-box">
+                <strong>Penilaian belum berhasil diperbarui.</strong>
+
+                <ul style="margin: 8px 0 0 18px;">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
             </div>
         @endif
 
-        <form action="{{ route('penilaian.update', $karyawan->id) }}"
-              method="POST">
+        @if($kriterias->isEmpty())
 
-            @csrf
-            @method('PUT')
+            <div class="notice">
+                Belum ada kriteria penilaian.
+                Silakan tambahkan kriteria terlebih dahulu
+                sebelum memperbarui penilaian.
+            </div>
 
-            <div class="criteria-grid">
+        @else
 
-                @foreach($kriterias as $kriteria)
+            <form
+                action="{{ route('penilaian.update', $karyawan->id) }}"
+                method="POST"
+            >
 
-                    @php
-                        $penilaian = $karyawan->penilaians
-                            ->firstWhere('kriteria_id', $kriteria->id);
+                @csrf
+                @method('PUT')
 
-                        $nilaiSekarang = old(
-                            'nilai.'.$kriteria->id,
-                            $penilaian ? $penilaian->nilai : ''
-                        );
-                    @endphp
+                <div class="criteria-grid">
 
-                    <div class="criteria-card">
+                    @foreach($kriterias as $kriteria)
 
-                        <label>
-                            {{ $kriteria->kode_kriteria }} -
-                            {{ $kriteria->nama_kriteria }}
-                        </label>
+                        @php
+                            $penilaian = $karyawan->penilaians
+                                ->firstWhere('kriteria_id', $kriteria->id);
 
-                        <div class="weight">
-                            Bobot: {{ number_format($kriteria->bobot, 2) }}%
-                        </div>
+                            $nilaiSekarang = (int) old(
+                                'nilai.'.$kriteria->id,
+                                $penilaian ? $penilaian->nilai : 0
+                            );
+                        @endphp
 
-                        <select name="nilai[{{ $kriteria->id }}]" required>
+                        <div class="criteria-card">
 
-                            <option value="">Pilih Nilai</option>
+                            <label for="nilai_{{ $kriteria->id }}">
+                                {{ $kriteria->kode_kriteria }} -
+                                {{ $kriteria->nama_kriteria }}
+                            </label>
 
-                            @foreach([1, 2, 3, 4, 5] as $nilai)
+                            <div class="weight">
+                                Bobot:
+                                {{ number_format((float) $kriteria->bobot, 2, ',', '.') }}%
+                            </div>
 
-                                <option value="{{ $nilai }}"
-                                    {{ (string) (int) $nilaiSekarang === (string) $nilai ? 'selected' : '' }}>
-                                    {{ $nilai }}
+                            <select
+                                name="nilai[{{ $kriteria->id }}]"
+                                id="nilai_{{ $kriteria->id }}"
+                                required
+                            >
+
+                                <option value="" {{ $nilaiSekarang === 0 ? 'selected' : '' }}>
+                                    Pilih Nilai
                                 </option>
 
-                            @endforeach
+                                <option value="1" {{ $nilaiSekarang === 1 ? 'selected' : '' }}>
+                                    1 - Sangat Kurang
+                                </option>
 
-                        </select>
+                                <option value="2" {{ $nilaiSekarang === 2 ? 'selected' : '' }}>
+                                    2 - Kurang
+                                </option>
 
-                        @error('nilai.'.$kriteria->id)
-                            <div class="error">{{ $message }}</div>
-                        @enderror
+                                <option value="3" {{ $nilaiSekarang === 3 ? 'selected' : '' }}>
+                                    3 - Cukup
+                                </option>
 
-                    </div>
+                                <option value="4" {{ $nilaiSekarang === 4 ? 'selected' : '' }}>
+                                    4 - Baik
+                                </option>
 
-                @endforeach
+                                <option value="5" {{ $nilaiSekarang === 5 ? 'selected' : '' }}>
+                                    5 - Sangat Baik
+                                </option>
 
-            </div>
+                            </select>
 
-            <div class="buttons">
+                            @error('nilai.'.$kriteria->id)
+                                <div class="error">
+                                    {{ $message }}
+                                </div>
+                            @enderror
 
-                <button type="submit" class="btn-save">
-                    Simpan Perubahan
-                </button>
+                        </div>
 
-                <a href="{{ route('penilaian.index') }}" class="btn-back">
-                    Kembali
-                </a>
+                    @endforeach
 
-            </div>
+                </div>
 
-        </form>
+                <div class="buttons">
+
+                    <button type="submit" class="btn-save">
+                        Simpan Perubahan
+                    </button>
+
+                    <a href="{{ route('penilaian.index') }}" class="btn-back">
+                        Kembali
+                    </a>
+
+                </div>
+
+            </form>
+
+        @endif
 
     </section>
 

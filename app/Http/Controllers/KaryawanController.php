@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Karyawan;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class KaryawanController extends Controller
 {
@@ -21,15 +22,36 @@ class KaryawanController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'kode_karyawan' => 'required|unique:karyawans,kode_karyawan',
-            'nama_karyawan' => 'required',
-            'jabatan' => 'required',
-            'no_telepon' => 'nullable',
-            'alamat' => 'nullable',
+        $validated = $request->validate([
+            'kode_karyawan' => [
+                'required',
+                'string',
+                'max:50',
+                'unique:karyawans,kode_karyawan',
+            ],
+            'nama_karyawan' => [
+                'required',
+                'string',
+                'max:255',
+            ],
+            'jabatan' => [
+                'required',
+                'string',
+                'max:255',
+            ],
+            'no_telepon' => [
+                'nullable',
+                'string',
+                'max:20',
+            ],
+            'alamat' => [
+                'nullable',
+                'string',
+                'max:1000',
+            ],
         ]);
 
-        Karyawan::create($request->all());
+        Karyawan::create($validated);
 
         return redirect()->route('karyawan.index')
             ->with('success', 'Data karyawan berhasil ditambahkan!');
@@ -42,15 +64,37 @@ class KaryawanController extends Controller
 
     public function update(Request $request, Karyawan $karyawan)
     {
-        $request->validate([
-            'kode_karyawan' => 'required|unique:karyawans,kode_karyawan,' . $karyawan->id,
-            'nama_karyawan' => 'required',
-            'jabatan' => 'required',
-            'no_telepon' => 'nullable',
-            'alamat' => 'nullable',
+        $validated = $request->validate([
+            'kode_karyawan' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('karyawans', 'kode_karyawan')
+                    ->ignore($karyawan->id),
+            ],
+            'nama_karyawan' => [
+                'required',
+                'string',
+                'max:255',
+            ],
+            'jabatan' => [
+                'required',
+                'string',
+                'max:255',
+            ],
+            'no_telepon' => [
+                'nullable',
+                'string',
+                'max:20',
+            ],
+            'alamat' => [
+                'nullable',
+                'string',
+                'max:1000',
+            ],
         ]);
 
-        $karyawan->update($request->all());
+        $karyawan->update($validated);
 
         return redirect()->route('karyawan.index')
             ->with('success', 'Data karyawan berhasil diperbarui!');
