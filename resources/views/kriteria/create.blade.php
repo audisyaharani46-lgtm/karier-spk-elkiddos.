@@ -29,6 +29,7 @@
             padding: 28px 18px;
             color: white;
             z-index: 1000;
+            overflow-y: auto;
         }
 
         .brand {
@@ -74,6 +75,7 @@
         .main {
             margin-left: 250px;
             padding: 35px;
+            min-height: 100vh;
         }
 
         .topbar {
@@ -101,6 +103,7 @@
             font-size: 13px;
             text-align: center;
             box-shadow: 0 3px 12px rgba(0,0,0,.04);
+            flex-shrink: 0;
         }
 
         .admin span {
@@ -214,14 +217,60 @@
             opacity: .85;
         }
 
+        /* Tombol hamburger */
+        .mobile-menu-button {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1200;
+            width: 42px;
+            height: 42px;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            border-radius: 9px;
+            background: #17243b;
+            color: #d9b66f;
+            font-size: 23px;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(0,0,0,.15);
+        }
+
+        /* Overlay sidebar */
+        .sidebar-overlay {
+            display: none;
+        }
+
         @media(max-width: 850px) {
+
+            .mobile-menu-button {
+                display: flex;
+            }
+
             .sidebar {
-                width: 190px;
+                width: 250px;
+                max-width: 82vw;
+                transform: translateX(-105%);
+                transition: transform .25s ease;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .sidebar-overlay.show {
+                display: block;
+                position: fixed;
+                inset: 0;
+                z-index: 900;
+                background: rgba(10, 18, 32, .48);
             }
 
             .main {
-                margin-left: 190px;
-                padding: 20px;
+                margin-left: 0;
+                padding: 75px 20px 25px;
+                width: 100%;
             }
 
             .topbar {
@@ -233,7 +282,7 @@
 
         @media(max-width: 600px) {
             .main {
-                padding: 15px;
+                padding: 75px 15px 20px;
             }
 
             .content {
@@ -245,7 +294,23 @@
 
 <body>
 
-<aside class="sidebar">
+<!-- Tombol Hamburger -->
+<button
+    type="button"
+    class="mobile-menu-button"
+    id="mobileMenuButton"
+    aria-label="Buka menu navigasi"
+    aria-expanded="false"
+    aria-controls="sidebar"
+>
+    ☰
+</button>
+
+<!-- Overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
 
     <div class="brand">KARIER</div>
 
@@ -292,6 +357,7 @@
 
 </aside>
 
+<!-- Konten Utama -->
 <main class="main">
 
     <div class="topbar">
@@ -442,6 +508,39 @@
     </section>
 
 </main>
+
+<script>
+    (function () {
+        const button = document.getElementById('mobileMenuButton');
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+
+        if (!button || !sidebar || !overlay) return;
+
+        function closeMenu() {
+            sidebar.classList.remove('open');
+            overlay.classList.remove('show');
+            button.setAttribute('aria-expanded', 'false');
+        }
+
+        button.addEventListener('click', function () {
+            const isOpen = sidebar.classList.toggle('open');
+
+            overlay.classList.toggle('show', isOpen);
+
+            button.setAttribute(
+                'aria-expanded',
+                isOpen ? 'true' : 'false'
+            );
+        });
+
+        overlay.addEventListener('click', closeMenu);
+
+        sidebar.querySelectorAll('a').forEach(function (link) {
+            link.addEventListener('click', closeMenu);
+        });
+    })();
+</script>
 
 </body>
 </html>

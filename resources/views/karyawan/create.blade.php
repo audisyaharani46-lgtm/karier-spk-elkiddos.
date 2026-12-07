@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -28,6 +29,7 @@
             padding: 28px 18px;
             color: white;
             z-index: 1000;
+            overflow-y: auto;
         }
 
         .brand {
@@ -64,6 +66,7 @@
         .main {
             margin-left: 250px;
             padding: 35px;
+            min-height: 100vh;
         }
 
         .topbar {
@@ -71,6 +74,7 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 30px;
+            gap: 15px;
         }
 
         .topbar h1 {
@@ -83,7 +87,7 @@
             font-size: 14px;
         }
 
-        /* Profil admin mengikuti komponen user-info di Dashboard */
+        /* Profil admin */
         .admin {
             background: #fff;
             padding: 12px 18px;
@@ -205,14 +209,111 @@
             background: #dce1e9;
         }
 
+        /* Tombol hamburger: hanya tampil di layar kecil */
+        .mobile-menu-button {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1200;
+            width: 42px;
+            height: 42px;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            border-radius: 9px;
+            background: #17243b;
+            color: #d9b66f;
+            font-size: 23px;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(0,0,0,.15);
+        }
+
+        /* Lapisan gelap ketika sidebar dibuka */
+        .sidebar-overlay {
+            display: none;
+        }
+
         @media (max-width: 850px) {
+
+            .mobile-menu-button {
+                display: flex;
+            }
+
             .sidebar {
-                width: 190px;
+                width: 250px;
+                max-width: 82vw;
+                transform: translateX(-105%);
+                transition: transform .25s ease;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .sidebar-overlay.show {
+                display: block;
+                position: fixed;
+                inset: 0;
+                z-index: 900;
+                background: rgba(10, 18, 32, .48);
             }
 
             .main {
-                margin-left: 190px;
+                margin-left: 0;
+                padding: 75px 20px 25px;
+                width: 100%;
+            }
+
+            .topbar {
+                align-items: flex-start;
+            }
+
+            .topbar h1 {
+                font-size: 22px;
+            }
+
+            .admin {
+                padding: 10px 13px;
+                flex-shrink: 0;
+            }
+
+            .content {
+                padding: 22px;
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 480px) {
+
+            .main {
+                padding: 75px 14px 20px;
+            }
+
+            .topbar {
+                gap: 10px;
+            }
+
+            .topbar h1 {
+                font-size: 20px;
+            }
+
+            .topbar p {
+                font-size: 12px;
+                line-height: 1.5;
+            }
+
+            .admin {
+                font-size: 12px;
+                padding: 9px 11px;
+            }
+
+            .content {
                 padding: 20px;
+            }
+
+            .actions {
+                flex-wrap: wrap;
             }
         }
     </style>
@@ -220,7 +321,23 @@
 
 <body>
 
-    <aside class="sidebar">
+    <!-- Tombol Hamburger -->
+    <button
+        type="button"
+        class="mobile-menu-button"
+        id="mobileMenuButton"
+        aria-label="Buka menu navigasi"
+        aria-expanded="false"
+        aria-controls="sidebar"
+    >
+        ☰
+    </button>
+
+    <!-- Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
 
         <div class="brand">KARIER</div>
 
@@ -254,6 +371,7 @@
 
     </aside>
 
+    <!-- Konten Utama -->
     <main class="main">
 
         <div class="topbar">
@@ -361,6 +479,38 @@
         </section>
 
     </main>
+
+    <script>
+        (function () {
+            const button = document.getElementById('mobileMenuButton');
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+
+            if (!button || !sidebar || !overlay) return;
+
+            function closeMenu() {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('show');
+                button.setAttribute('aria-expanded', 'false');
+            }
+
+            button.addEventListener('click', function () {
+                const isOpen = sidebar.classList.toggle('open');
+
+                overlay.classList.toggle('show', isOpen);
+                button.setAttribute(
+                    'aria-expanded',
+                    isOpen ? 'true' : 'false'
+                );
+            });
+
+            overlay.addEventListener('click', closeMenu);
+
+            sidebar.querySelectorAll('a').forEach(function (link) {
+                link.addEventListener('click', closeMenu);
+            });
+        })();
+    </script>
 
 </body>
 </html>
